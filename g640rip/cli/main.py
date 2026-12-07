@@ -295,6 +295,12 @@ def cmd_cancel(args):
         console.print(f" - {d}")
 
 
+def cmd_calibrate(args):
+    """Run the interactive end-to-end ICC calibration wizard."""
+    from .wizard import run_cli_wizard
+    run_cli_wizard(args)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Canon G640 Local Micro-RIP for macOS")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
@@ -375,6 +381,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_srv.add_argument("--host", default="127.0.0.1", help="Host interface (default: 127.0.0.1)")
     p_srv.add_argument("--port", type=int, default=8640, help="HTTP Port (default: 8640)")
     p_srv.set_defaults(func=cmd_serve)
+
+    # calibrate
+    p_cal = subparsers.add_parser("calibrate", help="Run interactive end-to-end ICC calibration wizard")
+    p_cal.add_argument("--resume", help="Resume a saved calibration session by ID")
+    p_cal.add_argument("--list-sessions", action="store_true", help="List saved calibration sessions")
+    p_cal.add_argument("--printer-uri", help="Target printer IPP URL")
+    p_cal.add_argument("--skip-wait", action="store_true", help="Skip the drying countdown timer")
+    p_cal.add_argument("--dry-run", action="store_true", help="Skip sending print jobs to printer")
+    p_cal.set_defaults(func=cmd_calibrate)
 
     return parser
 

@@ -6,23 +6,64 @@
   <title>Canon PIXMA G640 Micro-RIP</title>
   <style>
     :root {
-      --bg: #0b0d13;
-      --panel-bg: #141721;
-      --card-bg: #1a1e2c;
-      --accent: #2563eb;
-      --accent-hover: #3b82f6;
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
-      --border: #283046;
-      --border-focus: #3b82f6;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --danger: #ef4444;
+      color-scheme: light dark;
+      --bg: #f5f5f7;
+      --bg-stage: #e8e8ed;
+      --panel-bg: rgba(242, 242, 247, 0.78);
+      --toolbar-bg: rgba(246, 246, 248, 0.82);
+      --card-bg: rgba(255, 255, 255, 0.85);
+      --control-bg: #ffffff;
+      --control-hover: #f2f2f7;
+      --segmented-bg: rgba(118, 118, 128, 0.14);
+      --segmented-thumb: #ffffff;
+      --accent: #007aff;
+      --accent-hover: #0066d6;
+      --text: #1d1d1f;
+      --text-secondary: #515154;
+      --text-muted: #86868b;
+      --border: rgba(0, 0, 0, 0.10);
+      --border-strong: rgba(0, 0, 0, 0.18);
+      --border-focus: #007aff;
+      --success: #28cd41;
+      --warning: #ff9f0a;
+      --danger: #ff3b30;
       --radius: 10px;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
+      --shadow-md: 0 8px 28px rgba(0, 0, 0, 0.14);
     }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1e;
+        --bg-stage: #141416;
+        --panel-bg: rgba(40, 40, 42, 0.74);
+        --toolbar-bg: rgba(36, 36, 38, 0.82);
+        --card-bg: rgba(48, 48, 51, 0.72);
+        --control-bg: #323234;
+        --control-hover: #3c3c3f;
+        --segmented-bg: rgba(118, 118, 128, 0.24);
+        --segmented-thumb: #636366;
+        --accent: #0a84ff;
+        --accent-hover: #409cff;
+        --text: #f5f5f7;
+        --text-secondary: #aeaeb2;
+        --text-muted: #8e8e93;
+        --border: rgba(255, 255, 255, 0.10);
+        --border-strong: rgba(255, 255, 255, 0.18);
+        --border-focus: #0a84ff;
+        --success: #30d158;
+        --warning: #ff9f0a;
+        --danger: #ff453a;
+        --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+        --shadow-md: 0 12px 36px rgba(0, 0, 0, 0.55);
+      }
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      font-variant-numeric: tabular-nums;
       background-color: var(--bg);
       color: var(--text);
       display: flex;
@@ -32,16 +73,19 @@
       user-select: none;
     }
 
-    /* Top Navigation Bar */
+    /* Unified macOS Toolbar */
     header {
-      height: 54px;
-      padding: 0 20px;
-      background: var(--panel-bg);
+      height: 52px;
+      padding: 0 18px;
+      background: var(--toolbar-bg);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      backdrop-filter: blur(24px) saturate(180%);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-shrink: 0;
+      z-index: 20;
     }
     .brand {
       display: flex;
@@ -49,114 +93,118 @@
       gap: 10px;
     }
     .logo-badge {
-      background: linear-gradient(135deg, #ef4444, #f97316);
-      width: 26px;
-      height: 26px;
+      background: linear-gradient(180deg, #ff5f57 0%, #e03e36 100%);
+      width: 24px;
+      height: 24px;
       border-radius: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-weight: 800;
-      font-size: 14px;
+      font-weight: 700;
+      font-size: 13px;
       color: white;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.25);
     }
     .brand h1 {
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: -0.3px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
     }
     .brand span {
-      font-size: 11px;
+      font-size: 10px;
+      font-weight: 500;
       color: var(--text-muted);
-      margin-left: 6px;
-      background: #1f2537;
+      background: var(--segmented-bg);
       padding: 2px 7px;
-      border-radius: 4px;
-      border: 1px solid var(--border);
+      border-radius: 5px;
     }
+
+    /* NSSegmentedControl */
     .mode-nav {
-      display: flex;
-      background: #0f111a;
-      padding: 3px;
+      display: inline-flex;
+      background: var(--segmented-bg);
+      padding: 2px;
       border-radius: 8px;
-      border: 1px solid var(--border);
+      gap: 2px;
     }
     .mode-btn {
       background: transparent;
       border: none;
-      color: var(--text-muted);
-      padding: 5px 14px;
+      color: var(--text-secondary);
+      padding: 4px 14px;
       border-radius: 6px;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 500;
+      font-family: inherit;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
     .mode-btn.active {
-      background: var(--card-bg);
-      color: white;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-      border: 1px solid var(--border);
+      background: var(--segmented-thumb);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18), 0 0 0 0.5px var(--border);
     }
     .status-pill {
       display: inline-flex;
       align-items: center;
-      padding: 4px 10px;
-      border-radius: 20px;
+      padding: 3px 10px;
+      border-radius: 999px;
       font-size: 11px;
-      font-weight: 600;
-      background: #0f1c24;
-      color: var(--success);
-      border: 1px solid rgba(16, 185, 129, 0.25);
+      font-weight: 500;
+      background: var(--segmented-bg);
+      color: var(--text-secondary);
     }
     .status-dot {
-      width: 6px;
-      height: 6px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: var(--success);
       margin-right: 6px;
-      box-shadow: 0 0 8px var(--success);
     }
 
     /* Main Workspace */
     .workspace {
       display: flex;
       flex: 1;
-      height: calc(100vh - 54px);
+      height: calc(100vh - 52px);
       overflow: hidden;
     }
 
-    /* Left Sidebar */
+    /* macOS Vibrant Inspector Sidebar */
     .sidebar {
-      width: 380px;
+      width: 348px;
       background: var(--panel-bg);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      backdrop-filter: blur(24px) saturate(180%);
       border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       overflow-y: auto;
       flex-shrink: 0;
-      padding: 16px;
-      gap: 14px;
+      padding: 14px;
+      gap: 12px;
     }
     .section-card {
       background: var(--card-bg);
-      border: 1px solid var(--border);
+      border: 0.5px solid var(--border);
       border-radius: var(--radius);
-      padding: 14px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
     }
     .section-title {
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 11px;
+      font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
       color: var(--text-muted);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
     .form-row {
-      margin-bottom: 11px;
+      margin-bottom: 10px;
     }
     .form-row:last-child {
       margin-bottom: 0;
@@ -165,106 +213,176 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
     label {
       font-size: 12px;
       font-weight: 500;
-      color: #cbd5e1;
+      color: var(--text-secondary);
     }
     .val-badge {
       font-size: 11px;
-      font-weight: 700;
-      color: var(--accent-hover);
+      font-weight: 600;
+      color: var(--accent);
     }
-    select, input[type="text"], input[type="range"] {
+
+    /* Native-style PopUpButton & TextField */
+    select, input[type="text"], input[type="number"] {
       width: 100%;
-      background: #11141e;
-      border: 1px solid var(--border);
+      background: var(--control-bg);
+      border: 0.5px solid var(--border-strong);
       border-radius: 6px;
-      padding: 7px 10px;
+      padding: 5px 9px;
       color: var(--text);
       font-size: 12px;
       font-family: inherit;
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    select:focus, input:focus {
+    select:focus, input[type="text"]:focus, input[type="number"]:focus {
       outline: none;
       border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.25);
     }
+
+    /* NSSwitch style checkbox */
+    input[type="checkbox"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 34px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--segmented-bg);
+      border: 0.5px solid var(--border-strong);
+      position: relative;
+      cursor: pointer;
+      transition: background 0.18s ease;
+      flex-shrink: 0;
+    }
+    input[type="checkbox"]::after {
+      content: "";
+      position: absolute;
+      top: 1.5px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    input[type="checkbox"]:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    input[type="checkbox"]:checked::after {
+      transform: translateX(13px);
+    }
+
+    /* NSSlider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--segmented-bg);
+      border-radius: 999px;
+      outline: none;
+      margin: 6px 0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 0.5px solid rgba(0, 0, 0, 0.18);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      cursor: pointer;
+    }
+
     .dropzone {
-      border: 2px dashed #333d56;
-      border-radius: var(--radius);
-      padding: 18px 12px;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 8px;
+      padding: 16px 12px;
       text-align: center;
       cursor: pointer;
-      background: #10131d;
+      background: var(--segmented-bg);
       transition: all 0.15s ease;
     }
     .dropzone:hover {
       border-color: var(--accent);
-      background: #141824;
     }
+
+    /* macOS Push Buttons */
     .btn-primary {
       width: 100%;
-      background: var(--accent);
+      background: linear-gradient(180deg, var(--accent-hover) 0%, var(--accent) 100%);
       color: white;
-      border: none;
-      padding: 11px;
-      border-radius: 8px;
-      font-weight: 600;
-      font-size: 13px;
+      border: 0.5px solid rgba(0, 0, 0, 0.15);
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-weight: 500;
+      font-size: 12.5px;
+      font-family: inherit;
       cursor: pointer;
-      transition: background 0.15s ease;
-      display: flex;
+      transition: filter 0.12s ease;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), inset 0 0.5px 0 rgba(255, 255, 255, 0.25);
     }
     .btn-primary:hover:not(:disabled) {
-      background: var(--accent-hover);
+      filter: brightness(1.06);
     }
     .btn-primary:disabled {
-      opacity: 0.5;
+      opacity: 0.45;
       cursor: not-allowed;
     }
-    .btn-outline {
+    .btn-secondary, .btn-outline {
       width: 100%;
-      background: transparent;
-      color: #cbd5e1;
-      border: 1px solid var(--border);
-      padding: 8px;
+      background: var(--control-bg);
+      color: var(--text);
+      border: 0.5px solid var(--border-strong);
+      padding: 6px 12px;
       border-radius: 6px;
-      font-weight: 600;
+      font-weight: 500;
       font-size: 12px;
+      font-family: inherit;
       cursor: pointer;
       margin-top: 6px;
-      transition: all 0.15s ease;
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06);
+      transition: background 0.12s ease;
     }
-    .btn-outline:hover {
-      background: #242a3e;
-      border-color: #404b68;
+    .btn-secondary:hover:not(:disabled), .btn-outline:hover:not(:disabled) {
+      background: var(--control-hover);
+    }
+    .btn-secondary:disabled, .btn-outline:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
     .btn-cancel {
       width: 100%;
-      background: rgba(239, 68, 68, 0.12);
-      color: #f87171;
-      border: 1px solid rgba(239, 68, 68, 0.3);
-      padding: 9px;
-      border-radius: 8px;
-      font-weight: 600;
+      background: rgba(255, 69, 58, 0.12);
+      color: var(--danger);
+      border: 0.5px solid rgba(255, 69, 58, 0.28);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-weight: 500;
       font-size: 12px;
+      font-family: inherit;
       cursor: pointer;
-      margin-top: 8px;
+      margin-top: 6px;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: all 0.15s ease;
+      transition: all 0.12s ease;
     }
     .btn-cancel:hover {
-      background: rgba(239, 68, 68, 0.25);
-      border-color: #ef4444;
+      background: var(--danger);
       color: #ffffff;
     }
 
@@ -273,13 +391,15 @@
       flex: 1;
       display: flex;
       flex-direction: column;
-      background: var(--bg);
+      background: var(--bg-stage);
       position: relative;
       overflow: hidden;
     }
     .toolbar {
-      height: 44px;
-      background: #10131d;
+      height: 40px;
+      background: var(--toolbar-bg);
+      -webkit-backdrop-filter: blur(20px);
+      backdrop-filter: blur(20px);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -288,24 +408,28 @@
       flex-shrink: 0;
     }
     .view-toggles {
-      display: flex;
-      gap: 6px;
+      display: inline-flex;
+      background: var(--segmented-bg);
+      padding: 2px;
+      border-radius: 7px;
+      gap: 2px;
     }
     .pill-btn {
-      background: #171c29;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      padding: 5px 12px;
-      border-radius: 6px;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 3px 10px;
+      border-radius: 5px;
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 500;
+      font-family: inherit;
       cursor: pointer;
-      transition: all 0.15s ease;
     }
     .pill-btn.active {
-      background: var(--accent);
-      color: white;
-      border-color: var(--accent);
+      background: var(--segmented-thumb);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
     }
     .meta-pills {
       display: flex;
@@ -314,19 +438,17 @@
       font-size: 11px;
     }
     .meta-tag {
-      background: #171b28;
-      color: var(--text-muted);
-      border: 1px solid var(--border);
-      padding: 3px 8px;
-      border-radius: 4px;
+      background: var(--segmented-bg);
+      color: var(--text-secondary);
+      padding: 2px 8px;
+      border-radius: 5px;
     }
     .gamut-tag {
-      background: rgba(239, 68, 68, 0.15);
+      background: rgba(255, 69, 58, 0.14);
       color: var(--danger);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      padding: 3px 8px;
-      border-radius: 4px;
-      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 5px;
+      font-weight: 600;
     }
 
     /* Stage Area */
@@ -338,15 +460,16 @@
       position: relative;
       overflow: hidden;
       padding: 24px;
-      background: radial-gradient(circle at center, #151824 0%, #090b10 100%);
+      background: var(--bg-stage);
     }
     .empty-state {
       text-align: center;
       color: var(--text-muted);
     }
     .empty-state h3 {
-      font-size: 15px;
-      color: #e2e8f0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
       margin-bottom: 4px;
     }
     .empty-state p {
@@ -358,9 +481,9 @@
       position: relative;
       max-width: 90%;
       max-height: 90%;
-      box-shadow: 0 10px 40px rgba(0,0,0,0.6);
-      border: 1px solid #333c52;
-      border-radius: 4px;
+      box-shadow: var(--shadow-md);
+      border: 0.5px solid var(--border-strong);
+      border-radius: 6px;
       overflow: hidden;
       display: none;
     }
@@ -377,8 +500,8 @@
       bottom: 0;
       overflow: hidden;
       width: 50%;
-      border-right: 2px solid white;
-      box-shadow: 2px 0 12px rgba(0,0,0,0.7);
+      border-right: 1.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 2px 0 10px rgba(0, 0, 0, 0.45);
       background: transparent;
     }
     .split-layer img {
@@ -391,16 +514,59 @@
 
     /* Status Bar */
     .statusbar {
-      height: 26px;
-      background: #0f1119;
+      height: 24px;
+      background: var(--toolbar-bg);
       border-top: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 16px;
+      padding: 0 14px;
       font-size: 11px;
       color: var(--text-muted);
       flex-shrink: 0;
+    }
+
+    /* macOS HUD Toast */
+    .hud-toast {
+      position: fixed;
+      top: 66px;
+      right: 20px;
+      z-index: 100;
+      background: var(--panel-bg);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      backdrop-filter: blur(24px) saturate(180%);
+      border: 0.5px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text);
+      box-shadow: var(--shadow-md);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      max-width: 380px;
+    }
+    .hud-toast.show { display: flex; }
+
+    /* Wizard Stepper Badges */
+    .wiz-step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--segmented-bg);
+      color: var(--text-secondary);
+      margin-right: 8px;
+      flex-shrink: 0;
+    }
+    .wiz-step-badge.done {
+      background: var(--success);
+      color: #ffffff;
     }
   </style>
 </head>
@@ -416,7 +582,7 @@
 
     <div class="mode-nav">
       <button class="mode-btn active" id="btnModeProd" onclick="switchMode('production')">Production Print (16-bit ICC)</button>
-      <button class="mode-btn" id="btnModeTarget" onclick="switchMode('target')">Calibration Target (ArgyllCMS)</button>
+      <button class="mode-btn" id="btnModeWizard" onclick="switchMode('wizard')">Calibration Wizard</button>
     </div>
 
     <div>
@@ -428,7 +594,7 @@
   </header>
 
   <!-- Main View -->
-  <div class="workspace">
+  <div class="workspace" id="mainWorkspace">
     <!-- Sidebar -->
     <div class="sidebar">
       <!-- Section 1: Destination -->
@@ -478,8 +644,9 @@
         </div>
         <div class="form-row" style="display: flex; align-items: center; justify-content: space-between; padding-top: 4px;">
           <label style="cursor: pointer;" for="borderlessToggle" title="Print edge-to-edge without white borders using Canon Fullbleed hardware mode">Borderless Printing (Fullbleed)</label>
-          <input type="checkbox" id="borderlessToggle" checked onchange="updateBorderlessUI()" style="width: auto;">
+          <input type="checkbox" id="borderlessToggle" checked onchange="updateBorderlessUI()">
         </div>
+        <div id="advancedFramingContainer" style="display: none;">
         <div class="form-row" id="framingRow" style="display: flex; gap: 8px;">
           <div style="flex: 1;">
             <label>Framing / Layout</label>
@@ -508,6 +675,7 @@
             <input type="range" id="compYSlider" min="0" max="10" step="0.1" value="5.0" oninput="updateCompYBadge(this.value)">
           </div>
         </div>
+        </div>
       </div>
 
       <!-- Section 2: LittleCMS2 Pipeline -->
@@ -523,13 +691,6 @@
             <option value="rel_col" selected>Relative Colorimetric + BPC</option>
             <option value="perceptual">Perceptual</option>
           </select>
-        </div>
-        <div class="form-row">
-          <div class="label-wrap">
-            <label>Total Ink Limit (TIL)</label>
-            <span class="val-badge" id="inkLimitBadge">100%</span>
-          </div>
-          <input type="range" id="inkLimitSlider" min="50" max="100" value="100" oninput="updateInkBadge(this.value)">
         </div>
       </div>
 
@@ -598,11 +759,157 @@
     </div>
   </div>
 
+  <!-- macOS HUD Toast -->
+  <div id="macHudToast" class="hud-toast">
+    <span id="macHudIcon">✓</span>
+    <span id="macHudText"></span>
+  </div>
+
+  <!-- Calibration Wizard View -->
+  <div id="wizardWorkspace" style="display: none; flex: 1; overflow-y: auto; padding: 24px; background: var(--bg-stage);">
+    <div style="max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px;">
+      <div class="section-card" style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h2 style="margin: 0 0 4px 0; font-size: 18px;">Automated ICC Calibration Wizard</h2>
+          <div style="font-size: 12px; color: var(--text-muted);" id="wizSessionLabel">No active session. Create a new session or resume an existing one.</div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <select id="wizResumeSelect" style="width: 240px;"></select>
+          <button class="btn-secondary" style="width: auto; padding: 8px 12px;" onclick="wizResumeSession()">Resume</button>
+        </div>
+      </div>
+
+      <!-- Step 1: Setup -->
+      <div class="section-card">
+        <div class="section-title"><span style="display:flex;align-items:center;"><span class="wiz-step-badge" id="wizBadge1">1</span>Paper &amp; Target Setup</span></div>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
+          <div class="form-row">
+            <label>Profile Name</label>
+            <input type="text" id="wizPaperName" value="Canon_G640_10x15_Glossy2">
+          </div>
+          <div class="form-row">
+            <label>Media Type</label>
+            <select id="wizMediaType">
+              <option value="glossy" selected>glossy (PP-201)</option>
+              <option value="luster">luster</option>
+              <option value="semi_gloss">semi_gloss</option>
+              <option value="matte">matte</option>
+              <option value="plain">plain</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Paper Size</label>
+            <select id="wizPaperSize">
+              <option value="4x6" selected>4x6 (10x15 cm)</option>
+              <option value="A4">A4</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Target Patches</label>
+            <select id="wizTargetType">
+              <option value="80p" selected>80 Patches (1 sheet)</option>
+              <option value="160p">160 Patches (2 sheets)</option>
+              <option value="240p">240 Patches (3 sheets)</option>
+            </select>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 8px;">
+          <div class="form-row">
+            <label>Correction Strength (0.1–1.0)</label>
+            <input type="number" id="wizStrength" value="1.0" min="0.1" max="1.0" step="0.05">
+          </div>
+          <div class="form-row">
+            <label>Neutral Bias Factor (0.0–1.0)</label>
+            <input type="number" id="wizBiasFactor" value="0.50" min="0.0" max="1.0" step="0.05">
+          </div>
+          <div class="form-row">
+            <label>Warmth Offset (-2.0–+2.0)</label>
+            <input type="number" id="wizWarmth" value="0.0" min="-2.0" max="2.0" step="0.1">
+          </div>
+          <div class="form-row">
+            <label>Drying Timer (min)</label>
+            <input type="number" id="wizDryMin" value="20" min="0" max="60" step="5">
+          </div>
+        </div>
+        <div style="margin-top: 10px; display: flex; gap: 10px;">
+          <button class="btn-primary" style="width: auto; padding: 10px 18px;" onclick="wizCreateSession()">Start New Session</button>
+        </div>
+      </div>
+
+      <!-- Step 2 & 3: Print & Dry -->
+      <div class="section-card">
+        <div class="section-title"><span style="display:flex;align-items:center;"><span class="wiz-step-badge" id="wizBadge2">2</span>Print Zero-CMS Target &amp; Drying Timer</span></div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+          <div style="font-size: 13px; color: var(--text-muted);">
+            Prints the target 1:1 without ColorSync. Allow 15–30 minutes for dye inks to outgas before scanning.
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <span id="wizDryTimer" style="font-family: monospace; font-size: 16px; font-weight: 700; color: var(--accent);">--:--</span>
+            <button class="btn-primary" id="btnWizPrintTarget" style="width: auto; padding: 10px 18px;" onclick="wizPrintTarget()" disabled>Print Target (1:1)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4 & 5: Scan Upload & Build ICC -->
+      <div class="section-card">
+        <div class="section-title"><span style="display:flex;align-items:center;"><span class="wiz-step-badge" id="wizBadge3">3</span>Load 600 DPI Scan &amp; Build ICC Profile</span></div>
+        <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">
+          Scan the dried target at <strong>600 DPI, 24/48-bit uncompressed TIFF</strong> with all auto-enhancements disabled.
+        </div>
+        <div style="display: flex; gap: 12px; align-items: center;">
+          <input type="file" id="wizScanInput" accept=".tif,.tiff,.png" style="flex: 1;">
+          <button class="btn-primary" id="btnWizBuild" style="width: auto; padding: 10px 18px;" onclick="wizBuildProfile()" disabled>Build &amp; Audit ICC</button>
+        </div>
+        <div id="wizAuditResult" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);">
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px;" id="wizMetricsGrid"></div>
+          <div id="wizOverlayWrap" style="text-align: center; display: none;">
+            <img id="wizOverlayImg" src="" alt="Patch Verification Overlay" style="max-height: 280px; border-radius: 6px; border: 1px solid var(--border);">
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 6 & 7: Closed-Loop Verification & Refinement -->
+      <div class="section-card">
+        <div class="section-title"><span style="display:flex;align-items:center;"><span class="wiz-step-badge" id="wizBadge4">4</span>Closed-Loop Print Verification &amp; Iterative Refinement</span></div>
+        <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 12px;">
+          <button class="btn-secondary" id="btnWizVerifyPrint" style="width: auto; padding: 10px 16px;" onclick="wizVerifyPrint()" disabled>Print Verification Target (With ICC)</button>
+          <input type="file" id="wizVerifyScanInput" accept=".tif,.tiff,.png" style="flex: 1;">
+          <input type="number" id="wizRefineRate" value="0.60" min="0.1" max="1.0" step="0.05" style="width: 80px;" title="Learning rate alpha">
+          <button class="btn-primary" id="btnWizRefine" style="width: auto; padding: 10px 18px;" onclick="wizRefineProfile()" disabled>Verify &amp; Refine ICC</button>
+        </div>
+        <div id="wizRefineStatus" style="font-size: 12px; color: var(--text-muted);"></div>
+      </div>
+
+      <!-- Generated ICC Output & Download -->
+      <div class="section-card" style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <div class="section-title" style="margin-bottom: 4px;">Generated ICC Profile</div>
+          <div id="wizIccPathLabel" style="font-size: 12px; color: var(--text-muted);">No ICC profile generated in this session yet.</div>
+        </div>
+        <button type="button" id="btnWizDownloadIcc" class="btn-primary" style="width: auto; padding: 10px 18px;" onclick="wizDownloadIcc()" disabled>⬇ Download .icc</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     let currentMode = 'production';
     let currentView = 'split';
     let currentFile = null;
     let proofData = null;
+
+    let hudTimer = null;
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('macHudToast');
+      const icon = document.getElementById('macHudIcon');
+      const text = document.getElementById('macHudText');
+      if (!toast || !text) return;
+      icon.innerText = isError ? '⚠' : '✓';
+      icon.style.color = isError ? 'var(--danger)' : 'var(--success)';
+      text.innerText = msg;
+      toast.classList.add('show');
+      if (hudTimer) clearTimeout(hudTimer);
+      hudTimer = setTimeout(() => toast.classList.remove('show'), 3600);
+    }
 
     async function init() {
       // Printers
@@ -623,6 +930,18 @@
           opt.value = 'ipp://192.168.0.41:631/ipp/print';
           opt.innerText = 'Canon G640 (192.168.0.41:631)';
           pSel.appendChild(opt);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+
+      // Media options & feature flags
+      try {
+        const mRes = await fetch('/api/media-options');
+        const mData = await mRes.json();
+        const advEl = document.getElementById('advancedFramingContainer');
+        if (advEl) {
+          advEl.style.display = mData.show_advanced_framing ? 'block' : 'none';
         }
       } catch (e) {
         console.error(e);
@@ -659,14 +978,18 @@
     function switchMode(mode) {
       currentMode = mode;
       document.getElementById('btnModeProd').className = 'mode-btn ' + (mode === 'production' ? 'active' : '');
-      document.getElementById('btnModeTarget').className = 'mode-btn ' + (mode === 'target' ? 'active' : '');
+      document.getElementById('btnModeWizard').className = 'mode-btn ' + (mode === 'wizard' ? 'active' : '');
+
+      const isWiz = (mode === 'wizard');
+      document.getElementById('mainWorkspace').style.display = isWiz ? 'none' : 'flex';
+      document.getElementById('wizardWorkspace').style.display = isWiz ? 'block' : 'none';
+      if (isWiz) {
+        wizLoadSessions();
+        return;
+      }
       document.getElementById('colorPipelineCard').style.display = (mode === 'production' ? 'block' : 'none');
       document.getElementById('gamutTag').style.display = (mode === 'production' ? 'inline-block' : 'none');
       if (currentFile) regenerateProof();
-    }
-
-    function updateInkBadge(val) {
-      document.getElementById('inkLimitBadge').innerText = val + '%';
     }
 
     function updateCompXBadge(val) {
@@ -803,7 +1126,7 @@
 
     async function executePrintJob() {
       if (!currentFile) {
-        alert('Please drop or select an image to print.');
+        showToast('Please drop or select an image to print.', true);
         return;
       }
 
@@ -815,7 +1138,7 @@
       fd.append('media_type', document.getElementById('mediaType').value);
       fd.append('paper_size', document.getElementById('paperSize').value);
       fd.append('quality', document.getElementById('quality').value);
-      fd.append('ink_limit', parseFloat(document.getElementById('inkLimitSlider').value) / 100.0);
+      fd.append('ink_limit', 1.0);
       fd.append('backend', document.getElementById('transportBackend').value);
       fd.append('borderless', document.getElementById('borderlessToggle').checked);
       fd.append('fit_mode', document.getElementById('fitMode').value);
@@ -838,10 +1161,10 @@
         const data = await res.json();
         if (res.ok) {
           document.getElementById('logStatus').innerText = `Print job sent successfully! Status: ${data.resp.status}`;
-          alert('Print Job sent directly to Canon G640 hardware engine!');
+          showToast('Print job sent to Canon G640.');
         } else {
           document.getElementById('logStatus').innerText = `Print Error: ${data.detail}`;
-          alert(`Print failed: ${data.detail}`);
+          showToast(`Print failed: ${data.detail}`, true);
         }
       } catch (e) {
         document.getElementById('logStatus').innerText = 'Network error: ' + e;
@@ -852,7 +1175,7 @@
 
     async function downloadRawRaster() {
       if (!currentFile) {
-        alert('Please select an image file.');
+        showToast('Please select an image file.', true);
         return;
       }
       const fd = new FormData();
@@ -862,7 +1185,7 @@
       fd.append('media_type', document.getElementById('mediaType').value);
       fd.append('paper_size', document.getElementById('paperSize').value);
       fd.append('quality', document.getElementById('quality').value);
-      fd.append('ink_limit', parseFloat(document.getElementById('inkLimitSlider').value) / 100.0);
+      fd.append('ink_limit', 1.0);
       fd.append('backend', document.getElementById('transportBackend').value);
       fd.append('borderless', document.getElementById('borderlessToggle').checked);
       fd.append('fit_mode', document.getElementById('fitMode').value);
@@ -887,7 +1210,7 @@
         a.click();
         document.getElementById('logStatus').innerText = 'Raw URF raster downloaded.';
       } else {
-        alert('Failed to generate URF raster.');
+        showToast('Failed to generate URF raster.', true);
       }
     }
 
@@ -904,10 +1227,10 @@
         const data = await res.json();
         const details = (data.details && data.details.length) ? data.details.join(' | ') : 'Purged';
         document.getElementById('logStatus').innerText = 'Print jobs cancelled: ' + details;
-        alert('Print job cancelled successfully!\n' + details);
+        showToast('Print job cancelled: ' + details);
       } catch (e) {
         document.getElementById('logStatus').innerText = 'Cancel error: ' + e;
-        alert('Error cancelling job: ' + e);
+        showToast('Error cancelling job: ' + e, true);
       } finally {
         btn.disabled = false;
       }
@@ -926,6 +1249,193 @@
         loadSelectedFile(e.dataTransfer.files[0]);
       }
     });
+
+    // --- Calibration Wizard JS ---
+    let wizSession = null;
+    let wizTimerHandle = null;
+
+    async function wizLoadSessions() {
+      try {
+        const res = await fetch('/api/calibration/sessions');
+        const data = await res.json();
+        const sel = document.getElementById('wizResumeSelect');
+        sel.innerHTML = '';
+        (data.sessions || []).forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s.session_id;
+          opt.innerText = `${s.session_id} (${s.step})`;
+          sel.appendChild(opt);
+        });
+      } catch (e) { console.error(e); }
+    }
+
+    function wizApplySession(s) {
+      wizSession = s;
+      document.getElementById('wizSessionLabel').innerText =
+        `Active Session: ${s.session_id} • Step: ${s.step}` +
+        (s.current_icc_path ? ` • ICC: ${s.current_icc_path}` : '');
+      document.getElementById('btnWizPrintTarget').disabled = false;
+      document.getElementById('btnWizBuild').disabled = false;
+      document.getElementById('btnWizVerifyPrint').disabled = !s.current_icc_path;
+      document.getElementById('btnWizRefine').disabled = !s.current_ti3_path;
+      const dlBtn = document.getElementById('btnWizDownloadIcc');
+      const iccLabel = document.getElementById('wizIccPathLabel');
+      if (dlBtn) {
+        dlBtn.disabled = !s.current_icc_path;
+      }
+      if (iccLabel) {
+        iccLabel.innerText = s.current_icc_path
+          ? `Active profile: ${s.current_icc_path}`
+          : 'No ICC profile generated in this session yet.';
+      }
+      const b1 = document.getElementById('wizBadge1');
+      const b2 = document.getElementById('wizBadge2');
+      const b3 = document.getElementById('wizBadge3');
+      const b4 = document.getElementById('wizBadge4');
+      if (b1) b1.classList.toggle('done', true);
+      if (b2) b2.classList.toggle('done', ['target_printed', 'drying', 'profile_built', 'verify_printed', 'complete'].includes(s.step));
+      if (b3) b3.classList.toggle('done', !!s.current_icc_path);
+      if (b4) b4.classList.toggle('done', (s.iterations || []).some(i => i.type === 'refinement'));
+    }
+
+    function wizDownloadIcc() {
+      if (!wizSession || !wizSession.current_icc_path) return;
+      window.location.href = `/api/calibration/sessions/${wizSession.session_id}/download-icc`;
+    }
+
+    async function wizCreateSession() {
+      const fd = new FormData();
+      fd.append('paper_name', document.getElementById('wizPaperName').value);
+      fd.append('media_type', document.getElementById('wizMediaType').value);
+      fd.append('paper_size', document.getElementById('wizPaperSize').value);
+      fd.append('target_type', document.getElementById('wizTargetType').value);
+      fd.append('strength', document.getElementById('wizStrength').value);
+      fd.append('bias_factor', document.getElementById('wizBiasFactor').value);
+      fd.append('warmth', document.getElementById('wizWarmth').value);
+      fd.append('dry_minutes', document.getElementById('wizDryMin').value);
+      fd.append('printer_uri', document.getElementById('printerSelect').value);
+      const res = await fetch('/api/calibration/sessions', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.session) {
+        wizApplySession(data.session);
+        wizLoadSessions();
+      }
+    }
+
+    async function wizResumeSession() {
+      const sid = document.getElementById('wizResumeSelect').value;
+      if (!sid) return;
+      const res = await fetch(`/api/calibration/sessions/${sid}`);
+      const data = await res.json();
+      if (data.session) wizApplySession(data.session);
+    }
+
+    function wizStartDryTimer(minutes) {
+      if (wizTimerHandle) clearInterval(wizTimerHandle);
+      let rem = Math.max(0, minutes * 60);
+      const el = document.getElementById('wizDryTimer');
+      const tick = () => {
+        const m = String(Math.floor(rem / 60)).padStart(2, '0');
+        const s = String(rem % 60).padStart(2, '0');
+        el.innerText = `${m}:${s}`;
+        if (rem <= 0) { clearInterval(wizTimerHandle); el.innerText = 'DRY!'; }
+        rem--;
+      };
+      tick();
+      wizTimerHandle = setInterval(tick, 1000);
+    }
+
+    async function wizPrintTarget() {
+      if (!wizSession) return;
+      const fd = new FormData();
+      fd.append('printer_uri', document.getElementById('printerSelect').value);
+      fd.append('backend', document.getElementById('transportBackend').value);
+      const btn = document.getElementById('btnWizPrintTarget');
+      btn.disabled = true; btn.innerText = 'Printing...';
+      try {
+        const res = await fetch(`/api/calibration/sessions/${wizSession.session_id}/print-target`, { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Print failed');
+        wizApplySession(data.session);
+        wizStartDryTimer(data.session.dry_minutes || 20);
+        showToast('Target printed (1:1 Zero CMS). Drying timer started.');
+      } catch (e) { showToast('Target print error: ' + e.message, true); }
+      finally { btn.disabled = false; btn.innerText = 'Print Target (1:1)'; }
+    }
+
+    function wizRenderAudit(audit, overlayB64) {
+      document.getElementById('wizAuditResult').style.display = 'block';
+      const grid = document.getElementById('wizMetricsGrid');
+      const card = (label, val) => `<div style="background: rgba(255,255,255,0.03); padding: 10px; border-radius: 6px; border: 1px solid var(--border);"><div style="font-size:11px;color:var(--text-muted);">${label}</div><div style="font-size:16px;font-weight:700;">${val}</div></div>`;
+      grid.innerHTML =
+        card('Mean ΔE00', audit.mean_de00.toFixed(3)) +
+        card('95th % ΔE00', audit.p95_de00.toFixed(3)) +
+        card('Dmax', audit.dmax != null ? audit.dmax.toFixed(2) : '-') +
+        card('Grade', audit.passed ? 'PASS' : 'REFINE');
+      if (overlayB64) {
+        document.getElementById('wizOverlayWrap').style.display = 'block';
+        document.getElementById('wizOverlayImg').src = 'data:image/jpeg;base64,' + overlayB64;
+      }
+    }
+
+    async function wizBuildProfile() {
+      if (!wizSession) return;
+      const fileInput = document.getElementById('wizScanInput');
+      if (!fileInput.files.length) { showToast('Please select a 600 DPI scanned TIFF first.', true); return; }
+      const fd = new FormData();
+      fd.append('scan_file', fileInput.files[0]);
+      fd.append('strength', document.getElementById('wizStrength').value);
+      fd.append('bias_factor', document.getElementById('wizBiasFactor').value);
+      fd.append('warmth', document.getElementById('wizWarmth').value);
+      const btn = document.getElementById('btnWizBuild');
+      btn.disabled = true; btn.innerText = 'Building ICC...';
+      try {
+        const res = await fetch(`/api/calibration/sessions/${wizSession.session_id}/build`, { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Build failed');
+        wizApplySession(data.session);
+        wizRenderAudit(data.audit, data.overlay_b64);
+        init(); // refresh profile dropdown
+        showToast(`ICC built: Mean ΔE00 ${data.audit.mean_de00.toFixed(2)}`);
+      } catch (e) { showToast('Build error: ' + e.message, true); }
+      finally { btn.disabled = false; btn.innerText = 'Build & Audit ICC'; }
+    }
+
+    async function wizVerifyPrint() {
+      if (!wizSession) return;
+      const fd = new FormData();
+      fd.append('printer_uri', document.getElementById('printerSelect').value);
+      fd.append('backend', document.getElementById('transportBackend').value);
+      const res = await fetch(`/api/calibration/sessions/${wizSession.session_id}/verify-print`, { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) { showToast('Verify print failed: ' + (data.detail || 'error'), true); return; }
+      wizApplySession(data.session);
+      document.getElementById('wizRefineStatus').innerText = 'Verification target printed. Allow 15 min to dry, then upload scan below.';
+      showToast('Verification target printed with ICC.');
+    }
+
+    async function wizRefineProfile() {
+      if (!wizSession) return;
+      const fileInput = document.getElementById('wizVerifyScanInput');
+      if (!fileInput.files.length) { showToast('Please select the verification scan TIFF.', true); return; }
+      const fd = new FormData();
+      fd.append('scan_file', fileInput.files[0]);
+      fd.append('rate', document.getElementById('wizRefineRate').value);
+      const btn = document.getElementById('btnWizRefine');
+      btn.disabled = true; btn.innerText = 'Refining...';
+      try {
+        const res = await fetch(`/api/calibration/sessions/${wizSession.session_id}/refine`, { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Refinement failed');
+        wizApplySession(data.session);
+        wizRenderAudit(data.audit, null);
+        document.getElementById('wizRefineStatus').innerText =
+          `Closed-loop Mean ΔE00: ${data.closed_loop.mean_de00.toFixed(3)} → Refined ICC: ${data.session.current_icc_path}`;
+        init();
+        showToast(`Refined ICC built (Mean ΔE00: ${data.closed_loop.mean_de00.toFixed(2)})`);
+      } catch (e) { showToast('Refinement error: ' + e.message, true); }
+      finally { btn.disabled = false; btn.innerText = 'Verify & Refine ICC'; }
+    }
 
     init();
   </script>

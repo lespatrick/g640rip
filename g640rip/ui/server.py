@@ -1,11 +1,14 @@
 """FastAPI-based Local Web Dashboard for Canon G640 micro-RIP."""
 
+import asyncio
 import base64
 import io
 import os
+import struct
+import time
 from typing import List, Optional
-from fastapi import FastAPI, File, Form, UploadFile, HTTPException
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi import FastAPI, File, Form, Request, Response, UploadFile, HTTPException
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 import uvicorn
@@ -18,6 +21,18 @@ from ..color.engine import ColorEngine
 from ..color.ink_limit import InkLimiter
 from ..color.lcms2_capi import INTENT_RELATIVE_COLORIMETRIC, INTENT_PERCEPTUAL
 from ..color.soft_proof import SoftProofEngine, get_display_profile_path
+from ..calibration import (
+    CalibrationStep,
+    audit_icc_profile,
+    build_icc_from_scan,
+    check_argyll_tools,
+    create_session,
+    list_sessions,
+    load_session,
+    refine_icc_from_residuals,
+    save_session,
+    verify_printed_scan,
+)
 
 app = FastAPI(title="Canon G640 Micro-RIP Dashboard", version="1.0.0")
 
@@ -65,8 +80,18 @@ async def get_index():
 
 @app.get("/api/printers")
 async def get_printers():
-    printers = discover_canon_printers(timeout_sec=2.0)
     data = []
+    if os.environ.get("G640_AIRPRINT_MOCK") == "1":
+        port = os.environ.get("G640_PORT", "8640")
+        data.append({
+            "name": "Canon G640 AirPrint Mock",
+            "host": "127.0.0.1",
+            "ip": "127.0.0.1",
+            "ipp_url": f"ipp://127.0.0.1:{port}/ipp/print",
+            "formats": ["image/urf", "image/pwg-raster"],
+            "urf": {"version": "1.4", "quality": "3-5", "resolution": "600"},
+        })
+    printers = discover_canon_printers(timeout_sec=2.0)
     for p in printers:
         data.append({
             "name": p.name,
@@ -90,6 +115,32 @@ async def get_profiles():
     return {"profiles": [native_opt] + system_profs}
 
 
+@app.get("/api/profiles/download")
+async def download_profile(filename: str):
+    """Download an ICC profile by filename from known profile or targets directories."""
+    safe_name = os.path.basename(filename)
+    if not safe_name.lower().endswith((".icc", ".icm")):
+        raise HTTPException(status_code=400, detail="Invalid ICC profile filename")
+
+    for p in list_system_icc_profiles():
+        if p["filename"] == safe_name and os.path.exists(p["path"]):
+            return FileResponse(
+                p["path"],
+                media_type="application/vnd.iccprofile",
+                filename=safe_name,
+            )
+
+    targets_candidate = os.path.join(os.path.abspath("./targets"), safe_name)
+    if os.path.exists(targets_candidate):
+        return FileResponse(
+            targets_candidate,
+            media_type="application/vnd.iccprofile",
+            filename=safe_name,
+        )
+
+    raise HTTPException(status_code=404, detail=f"ICC profile not found: {safe_name}")
+
+
 @app.get("/api/media-options")
 async def get_media_options():
     # Standard sizes without 10x15, with 4x6 as default
@@ -98,6 +149,7 @@ async def get_media_options():
         "media_types": CANON_MEDIA_TYPES,
         "paper_sizes": sizes,
         "qualities": ["high", "normal", "draft"],
+        "show_advanced_framing": os.environ.get("G640_SHOW_ADVANCED_FRAMING", "0") == "1",
     }
 
 
@@ -303,7 +355,8 @@ async def post_print(
     # Dispatch directly via IPP / CUPS raw spooler
     client = IPPClient(printer_uri=printer_uri, timeout_sec=600.0)
     try:
-        resp = client.print_job(
+        resp = await asyncio.to_thread(
+            client.print_job,
             raster_data=urf_bytes,
             document_format="image/urf",
             job_name=job_title,
@@ -342,7 +395,364 @@ async def get_jobs():
         return {"jobs": []}
 
 
+# ---------------------------------------------------------------------------
+# Calibration Wizard API
+# ---------------------------------------------------------------------------
+
+
+@app.get("/api/calibration/tools")
+async def get_calibration_tools():
+    return {"tools": check_argyll_tools()}
+
+
+@app.get("/api/calibration/sessions")
+async def get_calibration_sessions():
+    return {"sessions": [s.to_dict() for s in list_sessions()]}
+
+
+@app.post("/api/calibration/sessions")
+async def create_calibration_session(
+    paper_name: str = Form("Canon_G640_10x15_Glossy2"),
+    media_type: str = Form("glossy"),
+    paper_size: str = Form("4x6"),
+    target_type: str = Form("80p"),
+    strength: float = Form(1.0),
+    bias_factor: float = Form(0.50),
+    warmth: float = Form(0.0),
+    ink_limit: float = Form(1.0),
+    dry_minutes: int = Form(20),
+    printer_uri: Optional[str] = Form(None),
+):
+    sess = create_session(
+        paper_name=paper_name,
+        media_type=media_type,
+        paper_size=paper_size,
+        target_type=target_type,
+        strength=strength,
+        bias_factor=bias_factor,
+        warmth=warmth,
+        ink_limit=ink_limit,
+        dry_minutes=dry_minutes,
+        printer_uri=printer_uri,
+    )
+    return {"session": sess.to_dict()}
+
+
+@app.get("/api/calibration/sessions/{session_id}")
+async def get_calibration_session(session_id: str):
+    try:
+        sess = load_session(session_id)
+        return {"session": sess.to_dict()}
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Calibration session not found")
+
+
+@app.get("/api/calibration/sessions/{session_id}/download-icc")
+async def download_session_icc(session_id: str):
+    """Download the current ICC profile generated in a calibration session."""
+    try:
+        sess = load_session(session_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Calibration session not found")
+
+    icc_path = sess.current_icc_path or sess.installed_icc_path
+    if not icc_path or not os.path.exists(icc_path):
+        raise HTTPException(status_code=404, detail="No ICC profile available for this session")
+
+    return FileResponse(
+        icc_path,
+        media_type="application/vnd.iccprofile",
+        filename=os.path.basename(icc_path),
+    )
+
+
+def _dispatch_calibration_print(
+    image_path: str,
+    paper_size: str,
+    media_type: str,
+    printer_uri: str,
+    backend: str,
+    icc_profile_path: Optional[str] = None,
+) -> dict:
+    if not os.path.exists(image_path):
+        raise HTTPException(status_code=404, detail=f"Target image not found: {image_path}")
+    img = Image.open(image_path).convert("RGB")
+    if icc_profile_path is None:
+        engine = ColorEngine()
+        processed = engine.process_calibration_target(img, page_size_name=paper_size, dpi=600)
+        job_title = f"G640-Target-{os.path.basename(image_path)}"
+    else:
+        engine = ColorEngine(
+            paper_profile_path=icc_profile_path,
+            intent=INTENT_RELATIVE_COLORIMETRIC,
+            use_bpc=True,
+        )
+        processed = engine.process_production_image(
+            img,
+            page_size_name=paper_size,
+            borderless=False,
+            fit_mode="fit",
+        )
+        job_title = f"G640-Verify-{os.path.basename(icc_profile_path)}"
+
+    urf_bytes = encode_image_to_urf(processed, dpi=600, quality=PRINT_QUALITY_HIGH)
+    canon_media = CANON_MEDIA_TYPES.get(media_type.lower(), media_type)
+    page_spec = PAPER_SIZES.get(paper_size, PAPER_SIZES["4x6"])
+    client = IPPClient(printer_uri=printer_uri, timeout_sec=600.0)
+    return client.print_job(
+        raster_data=urf_bytes,
+        document_format="image/urf",
+        job_name=job_title,
+        media=page_spec["media_name"],
+        media_type=canon_media,
+        print_quality=PRINT_QUALITY_HIGH,
+        backend=backend,
+        borderless=False,
+    )
+
+
+@app.post("/api/calibration/sessions/{session_id}/print-target")
+async def print_calibration_target_step(
+    session_id: str,
+    printer_uri: str = Form(...),
+    backend: str = Form("cups_raw"),
+):
+    from datetime import datetime, timezone
+
+    try:
+        sess = load_session(session_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Calibration session not found")
+
+    try:
+        resp = await asyncio.to_thread(
+            _dispatch_calibration_print,
+            sess.target_image_path,
+            paper_size=sess.paper_size,
+            media_type=sess.media_type,
+            printer_uri=printer_uri,
+            backend=backend,
+            icc_profile_path=None,
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Target print failed: {e}")
+
+    sess.printer_uri = printer_uri
+    sess.printed_at = datetime.now(timezone.utc).isoformat()
+    sess.step = CalibrationStep.TARGET_PRINTED.value
+    save_session(sess)
+    return {"status": "success", "session": sess.to_dict(), "resp": resp}
+
+
+@app.post("/api/calibration/sessions/{session_id}/build")
+async def build_calibration_profile_step(
+    session_id: str,
+    scan_file: UploadFile = File(...),
+    strength: Optional[float] = Form(None),
+    bias_factor: Optional[float] = Form(None),
+    warmth: Optional[float] = Form(None),
+    ink_limit: Optional[float] = Form(None),
+):
+    try:
+        sess = load_session(session_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Calibration session not found")
+
+    scans_dir = os.path.join("targets", "scans")
+    os.makedirs(scans_dir, exist_ok=True)
+    ext = os.path.splitext(scan_file.filename or "scan.tif")[1] or ".tif"
+    scan_path = os.path.join(scans_dir, f"{sess.session_id}_initial{ext}")
+    with open(scan_path, "wb") as f:
+        f.write(await scan_file.read())
+
+    if strength is not None:
+        sess.strength = strength
+    if bias_factor is not None:
+        sess.bias_factor = bias_factor
+    if warmth is not None:
+        sess.warmth = warmth
+    if ink_limit is not None:
+        sess.ink_limit = ink_limit
+
+    try:
+        build_res = build_icc_from_scan(
+            scan_path=scan_path,
+            ti2_path=sess.ti2_path,
+            base_name=sess.paper_name,
+            strength=sess.strength,
+            bias_factor=sess.bias_factor,
+            warmth=sess.warmth,
+            ink_limit=sess.ink_limit,
+        )
+        audit = audit_icc_profile(build_res.icc_path, build_res.ti3_path)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Profile build failed: {e}")
+
+    sess.scan_path = scan_path
+    sess.overlay_path = build_res.overlay_path
+    sess.current_ti3_path = build_res.ti3_path
+    sess.current_icc_path = build_res.icc_path
+    sess.installed_icc_path = build_res.installed_icc_path
+    sess.iterations.append({"iteration": 0, "type": "initial", "audit": audit.to_dict()})
+    sess.step = CalibrationStep.PROFILE_BUILT.value
+    save_session(sess)
+
+    overlay_b64 = None
+    if build_res.overlay_path and os.path.exists(build_res.overlay_path):
+        with open(build_res.overlay_path, "rb") as f:
+            overlay_b64 = base64.b64encode(f.read()).decode("utf-8")
+
+    return {
+        "status": "success",
+        "session": sess.to_dict(),
+        "audit": audit.to_dict(),
+        "overlay_b64": overlay_b64,
+    }
+
+
+@app.post("/api/calibration/sessions/{session_id}/verify-print")
+async def print_verification_target_step(
+    session_id: str,
+    printer_uri: str = Form(...),
+    backend: str = Form("cups_raw"),
+):
+    try:
+        sess = load_session(session_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Calibration session not found")
+    if not sess.current_icc_path:
+        raise HTTPException(status_code=400, detail="No ICC profile built yet for this session")
+
+    try:
+        resp = await asyncio.to_thread(
+            _dispatch_calibration_print,
+            sess.target_image_path,
+            paper_size=sess.paper_size,
+            media_type=sess.media_type,
+            printer_uri=printer_uri,
+            backend=backend,
+            icc_profile_path=sess.current_icc_path,
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Verification print failed: {e}")
+
+    sess.step = CalibrationStep.VERIFY_PRINTED.value
+    save_session(sess)
+    return {"status": "success", "session": sess.to_dict(), "resp": resp}
+
+
+@app.post("/api/calibration/sessions/{session_id}/refine")
+async def refine_calibration_profile_step(
+    session_id: str,
+    scan_file: UploadFile = File(...),
+    rate: float = Form(0.60),
+):
+    try:
+        sess = load_session(session_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Calibration session not found")
+    if not sess.current_ti3_path:
+        raise HTTPException(status_code=400, detail="No base .ti3 file available for refinement")
+
+    scans_dir = os.path.join("targets", "scans")
+    os.makedirs(scans_dir, exist_ok=True)
+    ext = os.path.splitext(scan_file.filename or "verify.tif")[1] or ".tif"
+    iter_idx = len(sess.iterations)
+    ver_scan_path = os.path.join(scans_dir, f"{sess.session_id}_verify_iter{iter_idx}{ext}")
+    with open(ver_scan_path, "wb") as f:
+        f.write(await scan_file.read())
+
+    residuals_path = os.path.join("targets", f"{sess.session_id}_residuals_iter{iter_idx}.json")
+    try:
+        ver_res = verify_printed_scan(ver_scan_path, ti2_path=sess.ti2_path, out_json_path=residuals_path)
+        ref_res = refine_icc_from_residuals(
+            base_ti3_path=sess.current_ti3_path,
+            residuals_data=ver_res.raw_data,
+            rate=rate,
+        )
+        audit = audit_icc_profile(ref_res.icc_path, ref_res.ti3_path)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Refinement failed: {e}")
+
+    sess.current_ti3_path = ref_res.ti3_path
+    sess.current_icc_path = ref_res.icc_path
+    sess.installed_icc_path = ref_res.installed_icc_path
+    sess.iterations.append({
+        "iteration": iter_idx,
+        "type": "refinement",
+        "closed_loop": ver_res.to_dict(),
+        "audit": audit.to_dict(),
+    })
+    save_session(sess)
+
+    return {
+        "status": "success",
+        "session": sess.to_dict(),
+        "closed_loop": ver_res.to_dict(),
+        "audit": audit.to_dict(),
+    }
+
+
+@app.post("/ipp/print")
+async def mock_ipp_print(request: Request):
+    """Built-in AirPrint / IPP 2.0 mock endpoint for testing without physical printer."""
+    from ..transport.ipp_client import (
+        IPPMessage,
+        IPP_VERSION_2_0,
+        TAG_CHARSET,
+        TAG_INTEGER,
+        TAG_NATURAL_LANGUAGE,
+    )
+
+    body = await request.body()
+    req_id = 1
+    if len(body) >= 8:
+        req_id = struct.unpack(">I", body[4:8])[0]
+
+    # Extract trailing UNIRAST (URF) payload if present
+    urf_idx = body.find(b"UNIRAST")
+    saved_path = None
+    if urf_idx != -1:
+        mock_dir = os.path.join("targets", "mock_jobs")
+        os.makedirs(mock_dir, exist_ok=True)
+        ts = int(time.time() * 1000)
+        saved_path = os.path.join(mock_dir, f"mock_job_{ts}.urf")
+        with open(saved_path, "wb") as f:
+            f.write(body[urf_idx:])
+
+    resp = IPPMessage(version=IPP_VERSION_2_0, operation_or_status=0x0000, request_id=req_id)
+    resp.add_operation_attr(TAG_CHARSET, "attributes-charset", "utf-8")
+    resp.add_operation_attr(TAG_NATURAL_LANGUAGE, "attributes-natural-language", "en-us")
+    resp.add_job_attr(TAG_INTEGER, "job-id", int(time.time()) % 100000)
+    resp.add_job_attr(TAG_INTEGER, "job-state", 9)  # completed
+
+    return Response(content=resp.encode(), media_type="application/ipp")
+
+
+@app.get("/api/mock-jobs")
+async def list_mock_jobs():
+    """List URF jobs captured by the AirPrint mock."""
+    mock_dir = os.path.join("targets", "mock_jobs")
+    if not os.path.exists(mock_dir):
+        return {"jobs": []}
+    files = sorted(
+        [f for f in os.listdir(mock_dir) if f.endswith(".urf")],
+        reverse=True,
+    )
+    return {
+        "jobs": [
+            {"filename": f, "size_bytes": os.path.getsize(os.path.join(mock_dir, f))}
+            for f in files
+        ]
+    }
+
+
 def start_server(host: str = "127.0.0.1", port: int = 8640):
     """Entrypoint to run uvicorn server."""
+    os.environ["G640_PORT"] = str(port)
     uvicorn.run(app, host=host, port=port, log_level="info")
 
